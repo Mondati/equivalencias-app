@@ -1,5 +1,5 @@
 // Materias de la Tecnicatura Superior en Contabilidad, Resolución 434/2019 DGE.
-// La dictan el ISTEEC y el IES 9-009 Tupungato. Cada institución tiene su propia copia del plan.
+// La dictan el ISTEEC y el IES. Cada institución tiene su propia copia del plan.
 const contabilidad434Subjects = {
   administracion: 'Administración',
   comunicacion: 'Comunicación, Comprensión y Producción de Textos',
@@ -56,7 +56,7 @@ export const originPlans = [
   },
   {
     id: 'ies9009-contabilidad-434-2019',
-    institution: 'IES 9-009 Tupungato',
+    institution: 'IES',
     program: 'Tecnicatura Superior en Contabilidad',
     label: 'Plan 434/2019',
     subjects: { ...contabilidad434Subjects },
@@ -64,7 +64,7 @@ export const originPlans = [
   {
     // Resolución 0800/2018 DGE, Anexo, págs. 14 y 15 del PDF.
     id: 'ies9009-administracion-0800-2018',
-    institution: 'IES 9-009 Tupungato',
+    institution: 'IES',
     program: 'Tecnicatura Superior en Administración de Empresas',
     label: 'Plan 0800/2018',
     subjects: {
@@ -247,9 +247,11 @@ export const destinationPlans = [
 const CONTADOR = 'maza-contador-publico-2025';
 const IDE = 'maza-direccion-empresas-2009';
 
-const laboralComplement = 'Si solo aprobaste Derecho Laboral, podés rendir un examen de complementación sobre los contenidos pendientes.';
+// Texto del director (2026-12-12). Nombra la materia de destino tal como figura en cada plan de Maza.
+const laboralComplementFor = (destinationSubject) => `En caso de que hayas aprobado solo 1 de las materias, podés acceder a un examen de complementación. En caso de aprobarlo, se otorga la equivalencia total de la asignatura ${destinationSubject}.`;
+const laboralComplement = laboralComplementFor('Derecho del Trabajo y de la Seguridad Social');
 
-// Plan 434/2019 → Contador Público. Tabla del director (ISTEEC e IES 9-009 Tupungato).
+// Plan 434/2019 → Contador Público. Tabla del director (ISTEEC e IES).
 const contabilidad434Contador = [
   { required: ['administracion'], recognized: ['administracion', 'organizacion'] },
   { required: ['matematica'], recognized: ['matematica'] },
@@ -268,7 +270,8 @@ const contabilidad434Contador = [
 // Plan 434/2019 → Dirección de Empresas: la misma tabla, más Formulación y Evaluación de Proyectos e Inglés I.
 // La complementación de Derecho Laboral vale para todas las tablas del plan 434/2019 (confirmado por el director).
 const contabilidad434Direccion = [
-  ...contabilidad434Contador.slice(0, 10),
+  ...contabilidad434Contador.slice(0, 9),
+  { ...contabilidad434Contador[9], complement: laboralComplementFor('Derecho del Trabajo y la Seguridad Social') },
   { required: ['proyectos'], recognized: ['proyectos'] },
   { required: ['informatica1', 'informatica2'], recognized: ['informatica'], extracurricular: true },
   { required: ['ingles'], recognized: ['ingles1'], extracurricular: true },
