@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#92278f">
+  <title>Gestión | Equivalencias académicas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./gestion.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-content">
+      <a class="brand" href="./"><svg class="portal-mark" aria-hidden="true" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#72076f"/><path d="M5.5 9.5c4-.8 7.3-.3 10.5 1.8 3.2-2.1 6.5-2.6 10.5-1.8v13c-4-.8-7.3-.4-10.5 1.6-3.2-2-6.5-2.4-10.5-1.6zM16 11.3v12.8" stroke="white" stroke-width="1.5" stroke-linejoin="round"/></svg><b>Portal académico<small>Sistema de reconocimiento de estudios</small></b></a>
+      <nav aria-label="Pantallas de la demo">
+        <a href="./" id="consultation-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1ZM12 6v14"/></svg>Consulta</a>
+        <a href="./gestion.html" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h6m5 0h7M3 17h10m5 0h3"/><circle cx="11" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Gestión</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+<section class="hero">
+   <div class="hero-image" aria-hidden="true"></div>
+   <div class="wrap hero-content"><div class="hero-copy"><span class="mode-chip">Vista de gestión</span>
+   <h1>Gestión de equivalencias</h1><p class="intro">Registrá y revisá las equivalencias entre planes de estudio.</p></div>
+   </div></section>
+   <div class="wrap workspace">
+   <form id="origin-form" class="panel origin-panel" aria-label="Elegir planes de estudio">
+     <div class="plan-group"><h2><span class="mark"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-6 9 6M3 10h18M5 20h14M6 12v5m4-5v5m4-5v5m4-5v5"/></svg></span>Plan de origen</h2>
+       <div class="origin-fields"><div class="field field-institution"><label for="origin-institution">Institución educativa</label><select id="origin-institution" name="institution" required></select></div><div class="field field-program"><label for="origin-program">Carrera de origen</label><select id="origin-program" name="program" required></select></div><div class="field field-plan"><label for="origin-plan">Plan de estudios</label><select id="origin-plan" name="plan" required></select></div></div>
+     </div>
+     <div class="plan-group target-group"><h2><span class="mark"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5L2 9Zm4 3v5q6 5 12 0v-5m4-3v7"/></svg></span>Carrera de destino</h2>
+       <div class="field field-destination"><label for="destination-program">Carrera universitaria</label><select id="destination-program" name="destination" required></select></div>
+       <span class="plan-label">Plan de destino</span><div class="target-plan"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6ZM14 3v5h4M9 12h6m-6 4h6"/></svg><span data-destination-plan></span></div>
+       <span hidden data-destination-program></span><span hidden data-destination-institution></span>
+       
+     </div>
+   </form>
+      <section id="editor" class="panel editor" aria-labelledby="editor-title" hidden>
+        <div class="editor-heading">
+          <h2 id="editor-title" tabindex="-1"></h2>
+          <p class="section-detail" id="editor-origin"></p>
+        </div>
+        <form id="equivalence-form">
+          <div class="editor-fields">
+            <fieldset>
+              <legend>Materias de origen requeridas</legend>
+              <p class="field-hint">Si seleccionás varias, deben estar todas aprobadas.</p>
+              <input id="required-search" type="search" aria-label="Buscar materia de origen" placeholder="Buscar en origen">
+              <div id="required-options" class="subject-options"></div>
+            </fieldset>
+            <fieldset>
+              <legend>Materias de destino reconocidas</legend>
+              <p class="field-hint">Seleccioná todas las materias que se reconocen.</p>
+              <input id="recognized-search" type="search" aria-label="Buscar materia de destino" placeholder="Buscar en destino">
+              <div id="recognized-options" class="subject-options"></div>
+            </fieldset>
+          </div>
+          <label class="complement-label" for="complement">Condición de complementación <span>(opcional)</span></label>
+          <textarea id="complement" name="complement" rows="3" maxlength="1000" placeholder="Indicá quién puede complementar y qué debe hacer"></textarea>
+          <label class="check-label category"><input type="checkbox" name="extracurricular"> Corresponde a asignaturas extracurriculares</label>
+          <p id="editor-message" class="message" role="alert" hidden></p>
+          <div class="editor-actions">
+            <button id="cancel" class="button secondary" type="button">Cancelar</button>
+            <button class="button primary" type="submit">Guardar equivalencia</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="results" aria-labelledby="records-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="records-title" tabindex="-1">Equivalencias registradas</h2>
+            <p id="records-origin" class="section-detail"></p>
+          </div>
+          <button id="new-equivalence" class="button primary" type="button">Nueva equivalencia</button>
+        </div>
+        <p id="records-message" class="message" role="status" hidden></p>
+        <div class="filterbar"><input type="search" id="subject-filter" aria-label="Filtrar por materia de origen o destino" placeholder="Filtrar por materia de origen o destino…"><div class="filter-pills" role="group" aria-label="Filtrar equivalencias"><button type="button" data-mode="all" aria-pressed="true">Todas</button><button type="button" data-mode="direct" aria-pressed="false">Directas</button><button type="button" data-mode="condition" aria-pressed="false">Con complementación</button><button type="button" data-mode="extra" aria-pressed="false">Extracurriculares</button></div></div><p class="filter-empty" role="status" hidden>Sin coincidencias para estos filtros.</p><div class="column-guide"><span>Materia de origen aprobada</span><span>Materia equivalente reconocida</span></div><div id="records-list" class="equivalence-list"></div>
+      </section>
+    </div>
+  </main><footer><div class="wrap"><span>Equivalencias académicas · Prototipo</span></div></footer>
+
+  <template id="equivalence-template">
+    <article class="equivalence">
+      <div class="equivalence-columns editable">
+        <div class="required">
+          <h3>Materias requeridas</h3>
+          <ul class="subjects" data-required></ul>
+          <p class="joint-note" data-joint>Se requieren todas juntas.</p>
+        </div>
+        <span class="flow-arrow" aria-hidden="true">→</span><div class="recognized">
+          <h3>Materias reconocidas</h3>
+          <ul class="subjects" data-recognized></ul>
+        </div>
+        <button class="button secondary small" type="button" data-edit>Editar</button>
+      </div>
+      <div class="condition" data-condition>
+        <strong>Complementación</strong>
+        <p></p>
+      </div>
+    </article>
+  </template>
+  <noscript>Activá JavaScript para gestionar las equivalencias.</noscript>
+<script type="module" src="./filters.js"></script></body>
+</html>
