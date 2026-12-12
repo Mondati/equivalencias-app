@@ -94,7 +94,8 @@ export function renderEquivalences(container, records, origin, destination, onEd
     card.setAttribute('aria-label', record.recognized.map((id) => destination.subjects[id]).join(', '));
     fillSubjects(card.querySelector('[data-required]'), record.required, origin.subjects);
     fillSubjects(card.querySelector('[data-recognized]'), record.recognized, destination.subjects);
-    card.querySelector('[data-joint]').hidden = record.required.length < 2;
+    const joint = card.querySelector('[data-joint]');
+    if (joint) joint.hidden = record.required.length < 2;
     const condition = card.querySelector('[data-condition]');
     condition.hidden = !record.complement;
     condition.querySelector('p').textContent = record.complement;

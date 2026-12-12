@@ -271,7 +271,7 @@ const contabilidad434Contador = [
 // La complementación de Derecho Laboral vale para todas las tablas del plan 434/2019 (confirmado por el director).
 const contabilidad434Direccion = [
   ...contabilidad434Contador.slice(0, 9),
-  { ...contabilidad434Contador[9], complement: laboralComplementFor('Derecho del Trabajo y la Seguridad Social') },
+  { ...contabilidad434Contador[9], complement: laboralComplement },
   { required: ['proyectos'], recognized: ['proyectos'] },
   { required: ['informatica1', 'informatica2'], recognized: ['informatica'], extracurricular: true },
   { required: ['ingles'], recognized: ['ingles1'], extracurricular: true },
