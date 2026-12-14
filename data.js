@@ -571,9 +571,17 @@ const fceContadorCommon = [
   { required: ['administracion1'], recognized: ['administracion'] },
   { required: ['derechoPrivado1', 'derechoPrivado2'], recognized: ['derechoCivil'] },
 ];
+// Art. 3 de la resolución (imagen enviada por el director, 2026-12-14): vale para Contador e IDE.
+const contabilidadIntermediaComplement = `Se otorga la equivalencia aprobando el examen de complementación con los siguientes temas:
+• Teórico - Normas profesionales vigentes: descripción del marco establecido por la RT 54 (FACPCE), alcance y clasificación de los entes (pequeños, medianos y restantes entes).
+• Teórico - Práctico - Bienes de cambio: métodos aplicables según la RT 54 (párrafos 102 al 116 y 291 al 294) para la determinación del costo de ventas y criterios vigentes de valuación al cierre. Exposición del costo de ventas en el Estado de Resultados.
+• Teórico - Práctico - Bienes de Uso: conforme la RT 54 (párrafo 313 al 388), tratamiento contable de las erogaciones posteriores a la medición inicial (mejoras, mantenimientos y reparaciones), modelo de revaluación. Exposición en el Anexo de Bienes de Uso.
+• Teórico - Práctico - Inversiones: conforme la RT 54 (párrafo 811 al 871), Negocios conjuntos (societarios y no societarios). Definición, características, Criterios de medición aplicables en la incorporación, al cierre del ejercicio y en caso de venta.
+• Teórico - Práctico - EECC en moneda homogénea - Ajuste por Inflación: conforme a RT 54 (párrafos 97 al 100 y 176 al 200) unidad de medida, proceso de re-expresión, ajustes contables.`;
+
 const fceContadorMiddle = [
   { required: ['estadistica1'], recognized: ['probabilidad'] },
-  { required: ['contabilidad1'], recognized: ['contabilidad2'] },
+  { required: ['contabilidad1'], recognized: ['contabilidad2'], complement: contabilidadIntermediaComplement },
   { required: ['contabilidad2'], recognized: ['costos'] },
   { required: ['laboral'], recognized: ['laboral'] },
   { required: ['matematicaFinanciera'], recognized: ['matematicaFinanciera'] },

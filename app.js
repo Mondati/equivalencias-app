@@ -1,7 +1,7 @@
-import { icon } from './icons.js?v=2';
+import { icon } from './icons.js?v=3';
 import {
   addHistory, readEquivalences, readHistory, readPlans, renameInstitution, saveEquivalence, savePlan, watchedKeys,
-} from './storage.js?v=2';
+} from './storage.js?v=3';
 
 const MAZA = 'Universidad Maza';
 const $ = (selector) => document.querySelector(selector);
@@ -64,7 +64,8 @@ const records = () => equivalences.filter((r) => r.originPlanId === o.id && r.de
 const names = (r, end) => (end ? r.recognized : r.required).map((k) => (end ? d : o).subjects[k] ?? k);
 const all = (r) => r.required.every((k) => picked.has(k));
 const some = (r) => r.required.some((k) => picked.has(k));
-const kind = (r) => (r.extracurricular ? 2 : r.complement && !(view === 1 && all(r)) ? 1 : 0);
+// Con una sola materia de origen, la complementación es obligatoria; con varias, es para quien aprobó solo una parte.
+const kind = (r) => (r.extracurricular ? 2 : r.complement && (r.required.length === 1 || !(view === 1 && all(r))) ? 1 : 0);
 const valid = () => records().filter((r) => view !== 1 || all(r) || (r.complement && some(r)));
 
 function readUrl() {
@@ -171,7 +172,7 @@ function results() {
   const rr = valid();
   if (view === 1) {
     const unmatched = [...picked].filter((k) => !rr.some((r) => r.required.includes(k))).map((k) => esc(o.subjects[k]));
-    $('#metrics').innerHTML = `<div class="metrics">${metric(picked.size, 'Materias seleccionadas')}${metric(unique(rr.filter((r) => all(r) && !r.extracurricular).flatMap((r) => r.recognized)).length, 'Posibles directas')}${metric(rr.filter((r) => !all(r)).length, 'Con complementación')}${metric(unique(rr.filter((r) => r.extracurricular).flatMap((r) => r.recognized)).length, 'Extracurriculares posibles')}</div>${picked.size ? `<p class="mut air">Sin coincidencia completa o con complementación en esta selección • ${unmatched.join(', ') || 'Ninguna'}</p>` : ''}`;
+    $('#metrics').innerHTML = `<div class="metrics">${metric(picked.size, 'Materias seleccionadas')}${metric(unique(rr.filter((r) => kind(r) === 0).flatMap((r) => r.recognized)).length, 'Posibles directas')}${metric(rr.filter((r) => kind(r) === 1).length, 'Con complementación')}${metric(unique(rr.filter((r) => r.extracurricular).flatMap((r) => r.recognized)).length, 'Extracurriculares posibles')}</div>${picked.size ? `<p class="mut air">Sin coincidencia completa o con complementación en esta selección • ${unmatched.join(', ') || 'Ninguna'}</p>` : ''}`;
   }
   $('#results').innerHTML = `<div class="print"><h3>${MAZA} · Informe orientativo</h3>${esc(`${o.institution} · ${o.program} · ${o.label} / ${d.program} · ${d.label}`)}<p>${view ? `Materias aprobadas declaradas • ${[...picked].map((k) => esc(o.subjects[k])).join(', ')}` : ''}</p></div>
     <div class="bar heading"><h2 id="results-title" tabindex="-1">${view ? 'Tu resultado' : 'Equivalencias registradas'} <span class="count">${rr.length}</span></h2><div class="flex"><div class="switch" role="group" aria-label="Forma de ver las equivalencias">${button('Mapa', 'network', 'list:0', list ? '' : 'active')}${button('Lista', 'list', 'list:1', list ? 'active' : '')}</div>${button('PDF', 'file-down', 'report', 'line', 'Imprimir o guardar como PDF')}</div></div>
@@ -226,7 +227,7 @@ function draw() {
       const done = view === 1 && picked.has(r.required[i]);
       return `<span class="node">${icon(done ? 'circle-check' : 'book-open')}<span>${esc(n)}${view === 1 && !done ? ' <span class="pending">(pendiente)</span>' : ''}</span></span>`;
     }).join('');
-    const end = names(r, true).map((n) => `<span class="node end">${icon(t === 1 ? 'clock' : 'circle-check')}<span>${esc(n)}${t ? `<br><span class="status">${t === 1 ? 'Complementación' : 'Extracurricular'}</span>` : ''}</span></span>`).join('');
+    const end = names(r, true).map((n) => `<span class="node end">${icon(t === 1 ? 'clock' : 'circle-check')}<span>${esc(n)}${t ? `<br><span class="status">${t === 1 ? 'Complementación' : 'Extracurricular'}</span>` : ''}${t === 1 && r.required.length === 1 ? '<span class="callout">Requiere examen de complementación. Tocá para ver los temas.</span>' : ''}</span></span>`).join('');
     return `<button type="button" class="relation" data-t="${t}" data-action="detail:${esc(r.id)}" aria-label="${esc(`${names(r).join(' y ')}: ${names(r, true).join(', ')}. Ver detalle`)}"><span class="stack">${origin}</span>${wires(r.required.length, r.recognized.length)}<span class="stack">${end}</span></button>`;
   }).join('')}`;
 }
@@ -247,9 +248,10 @@ function help() {
 
 function detail(id) {
   const r = equivalences.find((x) => x.id === id);
-  const rule = r.required.length > 1
+  let rule = r.required.length > 1
     ? 'Se requieren todas las materias de origen para el reconocimiento directo. '
     : 'Equivalencia directa si aprobaste la materia de origen. ';
+  if (r.complement && r.required.length === 1) rule = '';
   panel('Detalle de equivalencia', `<h3>${esc(o.institution)} · ${esc(o.label)}</h3>${names(r).map((n, j) => `<p>${icon(view === 1 && picked.has(r.required[j]) ? 'circle-check' : 'book-open')} ${esc(n)}</p>`).join('')}
     <h3>${MAZA} · ${esc(d.label)}</h3>${names(r, true).map((n) => `<p>${icon('graduation-cap')} ${esc(n)}</p>`).join('')}
     <div class="note">${r.extracurricular ? 'Reconocimiento extracurricular. ' : ''}${rule}${esc(r.complement)}</div>${view === 0 ? button('Simular esta equivalencia', 'calculator', `simulate:${r.id}`, 'primary') : ''}`);
@@ -386,7 +388,7 @@ function editor(id = '') {
     return `<div class="side"><h3>${end ? 'Destino' : 'Origen'}</h3><input type="search" aria-label="Buscar materia de ${end ? 'destino' : 'origen'}" placeholder="Buscar materia" data-find="#${keys}"><div class="checks" id="${keys}">${items || 'Agregá materias al plan para empezar.'}</div></div>`;
   }
   const sides = side(false) + side(true);
-  return `${form(`save-rule:${id}`, `${area === 4 ? `<div class="columns box">${sides}</div>` : sides}<label class="check"><input type="checkbox" id="extra"${r?.extracurricular ? ' checked' : ''}>Extracurricular</label><label>Complementación si aprobó solo una de dos materias (opcional)<textarea id="comp" rows="4">${esc(r?.complement)}</textarea></label>`)}<p id="saved" class="ok" role="status"></p>`;
+  return `${form(`save-rule:${id}`, `${area === 4 ? `<div class="columns box">${sides}</div>` : sides}<label class="check"><input type="checkbox" id="extra"${r?.extracurricular ? ' checked' : ''}>Extracurricular</label><label>Condición de complementación (opcional)<textarea id="comp" rows="4">${esc(r?.complement)}</textarea></label>`)}<p id="saved" class="ok" role="status"></p>`;
 }
 
 function editRule(id) {
@@ -401,7 +403,7 @@ function saveRule(id) {
   const extracurricular = $('#extra').checked;
   const current = equivalences.find((x) => x.id === id);
   if (!required.length || !recognized.length) return fail('Seleccioná materias de ambos planes.');
-  if (complement && (required.length !== 2 || extracurricular)) return fail('La complementación requiere dos materias de origen y una relación curricular.');
+  if (complement && extracurricular) return fail('La complementación corresponde a una relación curricular, no extracurricular.');
   if (records().some((x) => x !== current && x.required.length === required.length && x.required.every((k) => required.includes(k)) && x.recognized.some((k) => recognized.includes(k)))) {
     return fail('Esta relación ya existe.');
   }
