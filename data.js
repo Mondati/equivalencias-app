@@ -545,7 +545,7 @@ const fceAdmContador = [
   { required: ['ingles3'], recognized: ['inglesPreA'], extracurricular: true },
 ];
 
-// Falta la fila «Administración de Personal → Administración de Recursos Humanos»: el plan 74/2002 no tiene esa materia (pregunta abierta al director).
+// La tabla dice «Administración de Recursos Humanos»: en el plan 74/2002 es Recursos Humanos I (confirmado por el director).
 const fceAdmRecursosHumanos = [
   { required: ['matematica1', 'matematica2'], recognized: ['matematica'] },
   { required: ['introduccionEconomia'], recognized: ['economia'] },
@@ -554,6 +554,7 @@ const fceAdmRecursosHumanos = [
   { required: ['estadistica1'], recognized: ['probabilidad'] },
   { required: ['laboral'], recognized: ['laboral'] },
   { required: ['comportamiento'], recognized: ['comportamiento'] },
+  { required: ['personal'], recognized: ['rrhh1'] },
   { required: ['analisisOrganizacional', 'administracion2'], recognized: ['organizacion'] },
   { required: ['tecnologia1', 'tecnologia2'], recognized: ['informatica'], extracurricular: true },
   { required: ['ingles1'], recognized: ['ingles1'], extracurricular: true },
