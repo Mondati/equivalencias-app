@@ -1,6 +1,6 @@
 import {
   destinationInstitution, destinationPlans, initialEquivalences, originPlans,
-} from './data.js';
+} from './data.js?v=2';
 
 export const storageKey = 'equivalencias-academicas:v1';
 const plansKey = 'equivalencias-academicas:planes:v1';

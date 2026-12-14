@@ -1,7 +1,7 @@
-import { icon } from './icons.js';
+import { icon } from './icons.js?v=2';
 import {
   addHistory, readEquivalences, readHistory, readPlans, renameInstitution, saveEquivalence, savePlan, watchedKeys,
-} from './storage.js';
+} from './storage.js?v=2';
 
 const MAZA = 'Universidad Maza';
 const $ = (selector) => document.querySelector(selector);
