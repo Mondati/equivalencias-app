@@ -1,7 +1,7 @@
-import { icon } from './icons.js?v=3';
+import { icon } from './icons.js?v=4';
 import {
   addHistory, readEquivalences, readHistory, readPlans, renameInstitution, saveEquivalence, savePlan, watchedKeys,
-} from './storage.js?v=3';
+} from './storage.js?v=4';
 
 const MAZA = 'Universidad Maza';
 const $ = (selector) => document.querySelector(selector);
@@ -132,7 +132,7 @@ function go(n) {
 
 function render() {
   writeUrl();
-  header.innerHTML = `<div class="wrap bar"><button type="button" class="brand" data-action="go:0"><span class="logo" role="img" aria-label="${MAZA}"><small>UNIVERSIDAD</small>MAZA</span><span>Portal académico</span></button>
+  header.innerHTML = `<div class="wrap bar"><button type="button" class="brand" data-action="go:0"><img src="./img/logo.png" alt="${MAZA}" width="127" height="43"><span>Portal académico</span></button>
     <nav aria-label="Pantallas">${modes.map((m, i) => button(m, ['book-open', 'calculator', 'settings-2'][i], `go:${i}`, i === view ? 'active' : '')).join('')}${button('', 'circle-help', 'help', 'help', 'Ayuda')}</nav></div>`;
   for (const [i, b] of [...header.querySelectorAll('nav button:not(.help)')].entries()) if (i === view) b.setAttribute('aria-current', 'page');
   document.title = `${modes[view]} · Equivalencias académicas · ${MAZA}`;

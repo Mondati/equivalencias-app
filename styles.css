@@ -24,9 +24,7 @@ header{background:white;border-bottom:1px solid #1c00200a;position:relative}
 header>.wrap{height:80px}
 .brand{padding:0;gap:23px}
 .brand:hover{background:none}
-.brand img{width:127px}
-.logo{display:flex;flex-direction:column;align-items:flex-start;color:var(--p);font:800 2.05rem/.86 Jakarta,sans-serif;letter-spacing:-1.2px}
-.logo small{font-size:.31em;letter-spacing:.4px;line-height:1.2}
+.brand img{width:127px;height:auto;display:block}
 .brand>span:last-child{border-left:1px solid #dcd5e0;padding:5px 0 5px 23px;font:500 1.28rem var(--serif);color:#38223d;letter-spacing:-.6px}
 nav{height:100%;gap:12px}
 nav button{height:100%;border-radius:0;position:relative}
@@ -37,7 +35,7 @@ nav .active:after{content:'';position:absolute;bottom:0;left:9px;right:9px;heigh
 
 /* Portada */
 .hero{background:#400c40;color:white;position:relative;overflow:hidden}
-.art{position:absolute;inset:-4px;background:linear-gradient(90deg,#3b0a3f 1%,#400b43ee 25%,#480e4a60 55%,#51095218 85%),radial-gradient(circle at 78% 40%,#8d3a8f 0,#6b176e 30%,transparent 70%) #4a0f4c;transform:translate(var(--x,0),var(--y,0));transition:transform .7s ease-out}
+.art{position:absolute;inset:-4px;background:linear-gradient(90deg,#3b0a3f 1%,#400b43ee 25%,#480e4a60 55%,#51095218 85%),url('./img/campus.webp?v=4') right top/auto 114% no-repeat;transform:translate(var(--x,0),var(--y,0));transition:transform .7s ease-out}
 .hero .wrap{position:relative;padding:48px 0 111px}
 .eyebrow{font-size:.77rem;font-weight:700;letter-spacing:2.1px;color:#ead1ef;display:flex;align-items:center;gap:13px}
 .eyebrow:before{content:'';width:36px;height:1px;background:#e6bbe7}
@@ -175,12 +173,15 @@ dialog .checks{max-height:220px;margin-bottom:16px}
   .colheads span{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
 }
 
+@media(min-width:1600px){.art{background-size:cover,100% auto}}
+
 @media(max-width:1050px){
   .wrap{width:93%}
   .columns{padding:23px;gap:44px}
   .actions{margin:0 23px}
   .chooser .actions{flex-direction:column;align-items:flex-end;gap:16px;padding:19px 23px}
   .hero .wrap{padding-top:40px}
+  .art{background-position:center,65% top}
   .brand>span:last-child{display:none}
   .admin{grid-template-columns:190px minmax(0,1fr)}
   .admin .columns{grid-template-columns:1fr}
@@ -191,7 +192,8 @@ dialog .checks{max-height:220px;margin-bottom:16px}
 @media(max-width:760px){
   .wrap{width:91%}
   header>.wrap{height:auto;display:block;padding-top:13px}
-  .logo{font-size:1.62rem}
+  .brand img{width:100px}
+  .art{background-size:cover,auto 100%;background-position:center,70% top;opacity:.51}
   .brand>span:last-child{display:block;font-size:1.04rem;padding-left:14px}
   .brand{gap:14px}
   nav{height:51px;justify-content:space-between;gap:0}
