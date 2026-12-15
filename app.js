@@ -1,7 +1,8 @@
 import { icon } from './icons.js?v=4';
+import { db, login, logout, manager } from './supabase.js?v=5';
 import {
-  addHistory, readEquivalences, readHistory, readPlans, renameInstitution, saveEquivalence, savePlan, watchedKeys,
-} from './storage.js?v=4';
+  fallback, historyRows as fetchHistory, importEdits, localEdits, localHistory, put, readCatalog, refresh, renameInstitution, save, watch,
+} from './storage.js?v=6';
 
 const MAZA = 'Universidad Maza';
 const $ = (selector) => document.querySelector(selector);
@@ -36,24 +37,63 @@ let picked = new Set();
 let list = false;
 let filter = 0;
 let query = '';
-let loadError = '';
+let user;
+let entries = [];
+let saving = false;
+let outdated = false;
+let pendingImport = [];
+let entering = false;
 
 function load() {
-  try {
-    plans = readPlans();
-    equivalences = readEquivalences();
-    loadError = '';
-  } catch {
-    plans = readPlansSafe();
-    equivalences = [];
-    loadError = 'No se pudieron leer los datos guardados en este navegador.';
-  }
+  ({ plans, equivalences } = readCatalog());
   o = plans.origin.find(({ id }) => id === o?.id) ?? plans.origin[0];
   d = plans.destination.find(({ id }) => id === d?.id) ?? plans.destination[0];
 }
 
-function readPlansSafe() {
-  try { return readPlans(); } catch { return { origin: [], destination: [], institutions: [] }; }
+function notice(text = '') {
+  const box = $('#sync');
+  box.hidden = !text;
+  box.innerHTML = text ? `${esc(text)} ${button('Recargar', '', 'reload', 'line')}` : '';
+}
+
+function access(message = '') {
+  panel('Acceso a Gestión', `<div class="login">
+    <p>Iniciá sesión con una cuenta de Google autorizada para administrar las equivalencias.</p>
+    ${message ? `<p class="bad" role="alert">${esc(message)}</p>` : ''}
+    ${button('Continuar con Google', '', 'login', 'primary')}
+    </div>`);
+}
+
+async function enter() {
+  if (entering) return;
+  entering = true;
+  try {
+    const account = await manager();
+    if (!account) return access(account === false ? 'Esta cuenta no tiene permiso para acceder a Gestión.' : '');
+    const history = await fetchHistory();
+    await refresh(() => true, true);
+    load();
+    notice();
+    outdated = false;
+    entries = history;
+    user = account;
+    go(2);
+  } catch {
+    panel('Gestión no disponible', '<p>No pudimos verificar el acceso. Revisá la conexión y la configuración de Supabase.</p>');
+  } finally {
+    entering = false;
+  }
+}
+
+function leave() {
+  user = null;
+  entries = [];
+  pendingImport = [];
+  if (view === 2) {
+    modal.close();
+    modal.replaceChildren();
+    go(0);
+  }
 }
 
 const publicDestinationId = (id) => id.replace(/^maza-/, '');
@@ -70,7 +110,7 @@ const valid = () => records().filter((r) => view !== 1 || all(r) || (r.complemen
 
 function readUrl() {
   const params = new URLSearchParams(location.search);
-  view = Math.max(0, views.indexOf(params.get('vista')));
+  view = params.get('vista') === 'simulador' ? 1 : 0;
   const origin = plans.origin.find(({ id }) => id === params.get('plan'));
   const destino = params.get('destino');
   const destination = plans.destination.find(({ id }) => id === destino || publicDestinationId(id) === destino);
@@ -122,11 +162,18 @@ function choose(id, value) {
 
 // ---------- Consulta y Simulador ----------
 function go(n) {
+  if (n === 2 && !user) return enter();
+  if (n !== 2 && user) {
+    user = null;
+    entries = [];
+    pendingImport = [];
+  }
   view = n;
   filter = 0;
   query = '';
   area = 0;
   render();
+  if (outdated && n !== 2) sync();
   scrollTo(0, 0);
 }
 
@@ -205,7 +252,6 @@ function wires(a, b) {
 }
 
 function emptyText() {
-  if (loadError) return loadError;
   if (!records().length) return 'Sin equivalencias registradas para este plan. Consultá a la dirección de carrera.';
   if (view === 1 && !picked.size) return 'Marcá tus materias aprobadas para comenzar.';
   if (view === 1 && !valid().length) return 'Tu selección todavía no reúne los requisitos de una equivalencia.';
@@ -218,7 +264,7 @@ function draw() {
   const map = $('#map');
   map.className = list ? 'rows' : 'map';
   if (!rr.length) {
-    map.innerHTML = `<div class="box empty${loadError ? ' bad' : ''}">${esc(emptyText())}</div>`;
+    map.innerHTML = `<div class="box empty">${esc(emptyText())}</div>`;
     return;
   }
   map.innerHTML = `<div class="bar colheads"><span>${icon('landmark')}${esc(o.institution)} · Origen</span><span>${icon('graduation-cap')}${MAZA} · Destino</span></div>${rr.map((r) => {
@@ -243,7 +289,7 @@ function help() {
   panel('Ayuda', `<h3>¿Qué plan elijo?</h3><p>Buscá el número de resolución en tu plan de estudios o consultá en tu institución de origen.</p>
     <h3>¿Cómo leo el mapa?</h3><p>Cada conexión une materias de origen con sus posibles reconocimientos. Seleccioná una relación para ver sus requisitos.</p><p>En Simulador, marcá solo las materias aprobadas. Con PDF podés imprimir o guardar el informe completo.</p>
     <h3>Contacto académico</h3><p><a href="mailto:directorcem@umaza.edu.ar">directorcem@umaza.edu.ar</a></p><p>Teléfono <a href="tel:4056221">4056221</a></p><p><a href="https://www.umaza.edu.ar/" target="_blank" rel="noopener">Sitio de la ${MAZA}</a></p>
-    <p class="note">Prototipo. Los cambios de Gestión se guardan en este navegador.</p>`);
+    <p class="note">La consulta y el simulador son públicos. Gestión requiere una cuenta de Google autorizada.</p>`);
 }
 
 function detail(id) {
@@ -270,10 +316,11 @@ function row(html, action = '', iconName = 'pencil') {
 }
 
 function historyRows(n = Infinity) {
-  return `<div class="box">${readHistory().slice(0, n).map((entry) => row(esc(entry))).join('') || row('Sin modificaciones locales.')}</div>`;
+  return `<div class="box">${entries.slice(0, n).map((entry) => row(esc(entry))).join('') || row('Sin modificaciones registradas.')}</div>`;
 }
 
 function admin() {
+  if (!user) return;
   const inst = institutions();
   let html = '';
   let add = '';
@@ -302,9 +349,17 @@ function admin() {
       html += `<p class="mut">Compará las materias de ambos planes. Las marcas indican que existe una relación registrada. Elegí materias de cada lado para vincularlas.</p>${editor()}`;
     }
   }
-  if (area === 5) html = historyRows();
+  if (area === 5) {
+    html = historyRows();
+    const legacy = localHistory();
+    if (legacy.length) html += `<h3 class="subhead">Historial anterior · Solo en este navegador</h3>
+      <div class="box">${legacy.map((entry) => row(esc(entry))).join('')}</div>`;
+  }
   main.innerHTML = `<div class="admin"><aside aria-label="Secciones de gestión">${tabs.map((t, i) => button(t, tabIcons[i], `tab:${i}`, area === i ? 'active' : '')).join('')}${button('Vista alumno', 'book-open', 'go:0')}</aside>
-    <article><div class="bar heading"><h2>${tabs[area]}</h2>${add}</div><p class="mut air">Gestión académica · Los cambios se guardan en este navegador</p>${loadError ? `<p class="bad">${esc(loadError)}</p>` : ''}${[1, 2].includes(area) ? `<div class="box">${html}</div>` : html}</article></div>`;
+    <article><div class="bar heading"><h2>${tabs[area]}</h2>${add}</div>
+    <div class="bar air account"><span>${esc(user.email)}</span>${button('Cerrar sesión', '', 'logout', 'line')}</div>
+    ${area === 0 ? button('Revisar cambios de este navegador', 'history', 'import', 'line') : ''}
+    ${[1, 2].includes(area) ? `<div class="box">${html}</div>` : html}</article></div>`;
 }
 
 function tab(i) {
@@ -313,16 +368,52 @@ function tab(i) {
   scrollTo(0, 0);
 }
 
-function persist(action, message) {
+async function reviewImport() {
   try {
-    action();
-    addHistory(message);
+    pendingImport = await localEdits();
+    if (!user) return;
   } catch {
-    fail('No se pudo guardar en este navegador. Tus cambios siguen en el formulario.');
-    return false;
+    return panel('Importación', '<p>No se pudieron leer los datos anteriores de este navegador.</p>');
   }
-  load();
-  return true;
+  if (!pendingImport.length) return panel('Importación', '<p>No hay cambios locales pendientes.</p>');
+  panel('Importar cambios locales', `<p>Se publicarán los elementos marcados. Los conflictos quedan sin marcar: seleccionarlos reemplaza la versión compartida.</p>
+    <form data-submit="import"><div class="air">${pendingImport.map(({ label, conflict, item, previous }, i) =>
+    `<label class="check"><input type="checkbox" name="import" value="${i}" ${conflict ? '' : 'checked'}>${esc(label)}${conflict ? ' · Conflicto' : ''}</label>
+    <details><summary>Ver datos</summary>${previous ? `<b>Publicado</b><pre>${esc(JSON.stringify(previous, null, 2))}</pre>` : ''}
+    <b>Local</b><pre>${esc(JSON.stringify(item, null, 2))}</pre></details>`).join('')}</div>
+    <div id="error" class="bad" role="alert"></div><button class="primary">Publicar selección</button></form>`);
+}
+
+async function publishImport() {
+  const selected = Array.from(modal.querySelectorAll('input:checked'), (input) => pendingImport[input.value]);
+  if (!selected.length) return fail('Seleccioná al menos un cambio.');
+  if (await persist((next) => importEdits(next, selected), `Importación local · ${selected.length} cambios`)) afterSave();
+}
+
+async function persist(action, message) {
+  if (!user || saving) return false;
+  saving = true;
+  try {
+    await save(action, message);
+    load();
+    try { entries = await fetchHistory(); } catch { notice('Cambios publicados. No se pudo actualizar el historial.'); }
+    return !!user;
+  } catch (error) {
+    if (error.code === '40001') {
+      notice('Hay cambios de otra sesión. Recargá antes de editar.');
+      fail('El catálogo cambió. Copiá tus cambios y recargá antes de volver a guardar.');
+    } else if (error.code === '42501') {
+      leave();
+      access('Tu cuenta ya no tiene acceso.');
+    } else if (error.code?.startsWith('23')) {
+      fail('Revisá si hay datos duplicados o materias en uso. No se guardaron los cambios.');
+    } else {
+      fail(error.cause === 'import' ? error.message : 'No se pudo confirmar el guardado. Revisá tu conexión y el historial.');
+    }
+    return false;
+  } finally {
+    saving = false;
+  }
 }
 
 function afterSave() {
@@ -333,7 +424,7 @@ function afterSave() {
 
 const field = (title, id, value = '') => `<label>${esc(title)}<input required id="${id}" value="${esc(value)}"></label>`;
 function form(action, body) {
-  return `<form data-submit="${action}"><div class="air">${body}</div><div role="alert" class="bad" id="error"></div><button class="primary">Guardar cambios</button></form>`;
+  return `<form data-submit="${esc(action)}"><div class="air">${body}</div><div role="alert" class="bad" id="error"></div><button class="primary">Guardar cambios</button></form>`;
 }
 const fail = (message) => { const box = $('#error'); if (box) box.textContent = message; };
 const val = (id) => $(`#${id}`).value.trim();
@@ -342,11 +433,11 @@ function editInst(i) {
   panel(i < 0 ? 'Nueva institución' : 'Editar institución', form(`save-inst:${i}`, field('Nombre de la institución', 'instName', institutions()[i])));
 }
 
-function saveInst(i) {
+async function saveInst(i) {
   const old = institutions()[i];
   const name = val('instName');
   if (!name || name === MAZA || institutions().some((x) => x !== old && normalize(x) === normalize(name))) return fail('Ingresá un nombre único.');
-  if (persist(() => renameInstitution(old, name), `Institución guardada · ${name}`)) afterSave();
+  if (await persist((next) => renameInstitution(next, old, name), `Institución guardada · ${name}`)) afterSave();
 }
 
 function editPlan(i) {
@@ -358,7 +449,7 @@ function editPlan(i) {
     <h3>Materias</h3>${subjects}<label>Agregar materias, una por línea<textarea id="newsub" rows="5"></textarea></label>`));
 }
 
-function savePlanForm(i) {
+async function savePlanForm(i) {
   const p = allPlans()[i];
   const institution = val('pi');
   const program = val('pc');
@@ -375,7 +466,7 @@ function savePlanForm(i) {
     return fail('Revisá los nombres de las materias. No se permiten duplicados.');
   }
   const plan = { ...(p ?? { id: crypto.randomUUID() }), institution, program, label, subjects };
-  if (persist(() => savePlan(plan, isDestination), `Plan guardado · ${program} · ${label}`)) afterSave();
+  if (await persist((next) => put(isDestination ? next.destination : next.origin, plan), `Plan guardado · ${program} · ${label}`)) afterSave();
 }
 
 function editor(id = '') {
@@ -395,7 +486,7 @@ function editRule(id) {
   panel(id ? 'Editar equivalencia' : 'Nueva equivalencia', editor(id));
 }
 
-function saveRule(id) {
+async function saveRule(id) {
   const selected = (key) => Array.from(document.querySelectorAll(`#${key} input:checked`), (e) => e.value);
   const required = selected('required');
   const recognized = selected('recognized');
@@ -410,7 +501,7 @@ function saveRule(id) {
   const record = {
     id: current?.id ?? crypto.randomUUID(), originPlanId: o.id, destinationPlanId: d.id, required, recognized, complement, extracurricular,
   };
-  const ok = persist(() => saveEquivalence(record), `Equivalencia guardada · ${names(record).join(' + ')} / ${names(record, true).join(', ')}`);
+  const ok = await persist((next) => put(next.rules, record), `Equivalencia guardada · ${names(record).join(' + ')} / ${names(record, true).join(', ')}`);
   if (!ok) return;
   afterSave();
   if (area === 4) $('#saved').textContent = 'Equivalencia guardada.';
@@ -418,6 +509,14 @@ function saveRule(id) {
 
 // ---------- Eventos ----------
 const actions = {
+  reload: () => location.reload(),
+  login: async () => {
+    try { await login(); } catch { access('No pudimos conectar con Google. Volvé a intentarlo.'); }
+  },
+  logout: async () => {
+    try { await logout(); leave(); } catch { notice('No se pudo cerrar la sesión. Volvé a intentarlo.'); }
+  },
+  import: reviewImport,
   go: (n) => go(Number(n)),
   help,
   jump,
@@ -434,6 +533,7 @@ const actions = {
   'edit-rule': editRule,
 };
 const submits = {
+  import: publishImport,
   'save-inst': (n) => saveInst(Number(n)),
   'save-plan': (n) => savePlanForm(Number(n)),
   'save-rule': saveRule,
@@ -446,8 +546,9 @@ function split(value) {
 
 document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
-  if (!target) return;
+  if (!target || saving) return;
   const [name, arg] = split(target.dataset.action);
+  if (!user && ['tab', 'import', 'edit-inst', 'edit-plan', 'edit-rule'].includes(name)) return;
   actions[name]?.(arg);
 });
 
@@ -473,22 +574,65 @@ document.addEventListener('input', (event) => {
   }
 });
 
-document.addEventListener('submit', (event) => {
+document.addEventListener('submit', async (event) => {
   const target = event.target;
   event.preventDefault();
-  if (!target.dataset.submit) return;
+  if (!target.dataset.submit || !user || saving) return;
   const [name, arg] = split(target.dataset.submit);
-  submits[name]?.(arg);
+  const submit = target.querySelector('button.primary');
+  submit.disabled = true;
+  try { await submits[name]?.(arg); } finally { submit.disabled = false; }
 });
 
 modal.addEventListener('click', (event) => {
-  if (event.target === modal && event.clientX < modal.getBoundingClientRect().left) modal.close();
+  if (!saving && event.target === modal && event.clientX < modal.getBoundingClientRect().left) modal.close();
 });
 
-window.addEventListener('storage', (event) => {
-  if ((event.key === null || watchedKeys.includes(event.key)) && !modal.open) { load(); render(); }
+modal.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
+modal.addEventListener('close', () => {
+  modal.replaceChildren();
+  if (outdated && view !== 2) sync();
 });
 
-load();
-readUrl();
-render();
+async function sync() {
+  if (saving) return;
+  if (view === 2 || modal.open) {
+    outdated = true;
+    notice('Hay cambios nuevos. Recargá para verlos.');
+    return;
+  }
+  try {
+    if (await refresh(() => view !== 2 && !entering && !modal.open)) {
+      load();
+      render();
+    }
+    outdated = false;
+    notice();
+  } catch {
+    notice('No se pudo actualizar el catálogo.');
+  }
+}
+
+async function start() {
+  const params = new URLSearchParams(location.search);
+  const callback = params.has('code') || params.has('error') || location.hash.includes('error=');
+  if (db) {
+    db.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || (user && user.id !== session?.user.id)) leave();
+    });
+  }
+  try {
+    await refresh();
+    watch(sync);
+  } catch {
+    await fallback();
+    notice('Sin conexión al catálogo compartido. Se muestran los datos iniciales, que pueden estar desactualizados.');
+  }
+  load();
+  readUrl();
+  if (callback) history.replaceState(null, '', location.pathname);
+  render();
+  if (params.get('vista') === 'gestion' || callback) await enter();
+}
+
+start();

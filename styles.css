@@ -155,6 +155,14 @@ input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--p)}
 /* Panel lateral */
 dialog{margin:0 0 0 auto;width:min(500px,100%);height:100dvh;max-height:none;max-width:none;padding:30px;border:none;color:inherit;animation:appear .25s}
 dialog::backdrop{background:#220b3060;backdrop-filter:blur(3px)}
+#sync{background:#fff3d4;color:#603c00;padding:10px;text-align:center}
+.account{flex-wrap:wrap;overflow-wrap:anywhere;color:var(--mut);font-size:.9rem}
+.login{padding:24px 0}
+.login button{width:100%}
+dialog details{margin:0 0 12px 30px;font-size:.85rem}
+dialog summary{cursor:pointer;color:var(--p)}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
+dialog:has(.login){margin:auto;height:auto;max-height:95dvh;width:min(440px,94%);border-radius:18px}
 dialog h3{margin:22px 0 12px}
 dialog p{margin-bottom:12px}
 dialog p svg{width:16px;height:16px;vertical-align:-3px;color:var(--p)}

@@ -1,0 +1,17 @@
+# Instalación, migraciones y documentación técnica local
+*.sql
+*.sql.in
+generar-migracion.mjs
+*.local.md
+*.dump
+*.backup
+*.bundle
+
+# Configuración privada y credenciales
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+client_secret*.json
