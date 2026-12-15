@@ -157,18 +157,24 @@ dialog{margin:0 0 0 auto;width:min(500px,100%);height:100dvh;max-height:none;max
 dialog::backdrop{background:#220b3060;backdrop-filter:blur(3px)}
 #sync{background:#fff3d4;color:#603c00;padding:10px;text-align:center}
 .account{flex-wrap:wrap;overflow-wrap:anywhere;color:var(--mut);font-size:.9rem}
-.login{padding:24px 0}
-.login button{width:100%}
 dialog details{margin:0 0 12px 30px;font-size:.85rem}
 dialog summary{cursor:pointer;color:var(--p)}
 dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
-dialog:has(.login){margin:auto;height:auto;max-height:95dvh;width:min(440px,94%);border-radius:18px}
 dialog h3{margin:22px 0 12px}
 dialog p{margin-bottom:12px}
 dialog p svg{width:16px;height:16px;vertical-align:-3px;color:var(--p)}
 dialog button{margin-top:12px}
 dialog .primary,dialog textarea{margin-top:16px}
 dialog .checks{max-height:220px;margin-bottom:16px}
+
+/* Acceso: tarjeta centrada dentro de la ventana, incluso en pantallas bajas. */
+dialog:has(.login){position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;max-height:calc(100dvh - 32px);padding:28px 24px 24px;text-align:center;border-radius:18px;box-shadow:0 18px 60px #23072e35}
+dialog:has(.login) .bar{justify-content:center}
+dialog:has(.login) h2{margin:0 18px;font-size:1.55rem;line-height:1.2}
+dialog:has(.login) .bar button{position:absolute;top:9px;right:9px;margin:0;padding:7px;border:none;color:var(--mut)}
+.login p{font-size:.88rem;line-height:1.55;margin:12px 0 0;text-wrap:balance}
+.login button.line{width:100%;min-height:44px;margin-top:20px;color:var(--ink);gap:12px;border-color:#d9d4df}
+.login button.line:hover{border-color:var(--p);background:var(--l)}
 
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes appear{from{opacity:0;transform:translateY(9px)}}
