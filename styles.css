@@ -175,6 +175,14 @@ dialog:has(.login) .bar button{position:absolute;top:9px;right:9px;margin:0;padd
 .login p{font-size:.88rem;line-height:1.55;margin:12px 0 0;text-wrap:balance}
 .login button.line{width:100%;min-height:44px;margin-top:20px;color:var(--ink);gap:12px;border-color:#d9d4df}
 .login button.line:hover{border-color:var(--p);background:var(--l)}
+.login-progress{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--p);font-size:.9rem;font-weight:600}
+main>.login-progress{min-height:80dvh;flex-direction:column;gap:16px}
+.login>.login-progress{margin:24px 0 8px;flex-direction:column;gap:14px}
+.login button:disabled{opacity:1;background:var(--l);cursor:progress}
+.spinner{width:32px;aspect-ratio:1;border:3px solid #ead9ef;border-top-color:var(--p);border-radius:50%;animation:spin .75s linear infinite}
+button .spinner{width:18px;border-width:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
 
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes appear{from{opacity:0;transform:translateY(9px)}}

@@ -71,22 +71,34 @@ function access(message = '') {
     </div>`);
 }
 
+function loginProgress(text) {
+  return `<span class="login-progress" role="status"><span class="spinner" aria-hidden="true"></span><span>${esc(text)}</span></span>`;
+}
+
 async function enter() {
   if (entering) return;
   entering = true;
+  panel('Acceso a Gestión', `<div class="login">${loginProgress('Verificando tu sesión…')}</div>`);
+  const progress = modal.querySelector('.login-progress');
+  const active = () => modal.open && progress.isConnected;
   try {
     const account = await manager();
+    if (!active()) return;
     if (!account) return access(account === false ? 'Esta cuenta no tiene permiso para acceder a Gestión.' : '');
+    progress.lastElementChild.textContent = 'Cargando Gestión…';
     const history = await fetchHistory();
-    await refresh(() => true, true);
+    if (!active()) return;
+    await refresh(active, true);
+    if (!active()) return;
     load();
     notice();
     outdated = false;
     entries = history;
     user = account;
+    modal.close();
     go(2);
   } catch {
-    panel('Gestión no disponible', '<p>No pudimos verificar el acceso. Revisá la conexión y la configuración de Supabase.</p>');
+    if (active()) access('No pudimos verificar el acceso. Revisá tu conexión y volvé a intentarlo.');
   } finally {
     entering = false;
   }
@@ -519,7 +531,12 @@ async function saveRule(id) {
 const actions = {
   reload: () => location.reload(),
   login: async () => {
-    try { await login(); } catch { access('No pudimos conectar con Google. Volvé a intentarlo.'); }
+    const google = modal.querySelector('[data-action="login"]');
+    google.disabled = true;
+    google.innerHTML = loginProgress('Conectando con Google…');
+    try { await login(); } catch {
+      if (modal.open && google.isConnected) access('No pudimos conectar con Google. Volvé a intentarlo.');
+    }
   },
   logout: async () => {
     try { await logout(); leave(); } catch { notice('No se pudo cerrar la sesión. Volvé a intentarlo.'); }
@@ -621,9 +638,14 @@ async function sync() {
   }
 }
 
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && modal.open && modal.querySelector('[data-action="login"]:disabled')) access();
+});
+
 async function start() {
   const params = new URLSearchParams(location.search);
   const callback = params.has('code') || params.has('error') || location.hash.includes('error=');
+  if (callback) main.innerHTML = loginProgress('Verificando tu sesión…');
   if (db) {
     db.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || (user && user.id !== session?.user.id)) leave();
